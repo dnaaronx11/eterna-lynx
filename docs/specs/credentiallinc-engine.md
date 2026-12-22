@@ -187,7 +187,31 @@
 ### 12.2 Code Integrity Mandates
 - Use **environment variables** for secrets.
 - **Explicit error handling** is required for all endpoints.
-- **Steganographic watermarking** must be integrated into credential payload handling/logs.
+- **Steganographic watermarking** must be integrated into credential payload handling/logs as a defense-in-depth code integrity control:
+  - **Scope — what is watermarked**:
+    - All **outbound credential payloads** (issue, update, revoke, verify) must carry a watermark.
+    - All **database records** that persist issued credentials or their lifecycle state must store the watermark alongside the credential.
+    - All **structured logs** for credential lifecycle events (issue/update/revoke/verify) must include the watermark, or a verifiable reference to it.
+  - **Content — what the watermark contains** (at minimum):
+    - Stable **credential identifier** (e.g., credential ID or hash of primary claims).
+    - **Issuer identifier** (service/tenant) and **requesting actor identifier** (user/service principal), where available.
+    - **Timestamp** of issuance/update and an **immutable sequence number** or event ID.
+    - A **cryptographic digest** (e.g., SHA-256) of the canonicalized credential payload to bind the watermark to a specific payload version.
+  - **Form & location — how it differs from standard audit logging**:
+    - Standard audit logs record events *externally*; the watermark is **embedded with the data itself** so it survives copying and partial replication.
+    - For JSON APIs, the watermark must be encoded as a **reserved metadata field**, e.g. `meta._wm`, which is:
+      - Present in every credential-related response payload.
+      - Stored with the credential record in the database.
+      - Emitted as a structured field in logs for all credential lifecycle events.
+    - The watermark must be **non-intrusive** to business consumers (ignored by normal client logic) but **stable and parseable** by internal integrity tooling.
+  - **Technical approach — implementation guidance**:
+    - Represent the watermark as a compact JSON object, then serialize and embed as a **base64-encoded string** in `meta._wm` (or equivalent reserved field).
+    - Sign the serialized watermark with a **keyed MAC** (e.g., HMAC using a service-secret) so that tampering can be detected by recomputing the MAC.
+    - Use well-established cryptographic libraries (e.g., language-standard crypto/HMAC and hashing primitives) instead of custom algorithms.
+    - Ensure watermark generation and verification are implemented as **reusable middleware/helpers** so that:
+      - All credential payload handlers invoke watermark generation before persistence/response.
+      - All integrity-checking or forensic tooling can verify watermarks using the same logic.
+    - The exact field name and envelope format (e.g., `{ "v": 1, "payload": {…}, "mac": "…" }`) must be **documented in the API schema** and treated as part of the internal contract.
 
 ---
 
