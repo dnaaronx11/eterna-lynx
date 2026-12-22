@@ -72,7 +72,18 @@
 - **Training lockout enforcement**:
   - If `status == in_training`, **veto** domain actions (e.g., trading) with **423 Locked** or **403 Forbidden**.
 - **Verifiable credentialing**:
-  - Synchronous issuance function generating a cryptographic proof (JWT payload stub acceptable).
+  - Synchronous issuance function generating a cryptographic proof using a **JWT-based token**:
+    - **Algorithms**: Use asymmetric signing (`RS256` as baseline; `ES256` also acceptable). HS* (shared-secret) algorithms are **not** permitted in production.
+    - **Required claims (minimum)**:
+      - `iss` (issuer identifier for the Credentialing_Engine or authority),
+      - `sub` (subject AI identifier, e.g., `ai_id`),
+      - `aud` (intended audience, e.g., relying service or authority gate),
+      - `iat` (issued-at timestamp),
+      - `exp` (expiry timestamp with bounded TTL),
+      - a credential-specific claim (e.g., `vc` object or `credential_id`) encoding course/completion metadata.
+    - **Key management**: Signing keys must be managed via a secure key store (e.g., KMS/HSM) and referenced via environment variables; no inline or hard-coded secrets.
+    - **Validation requirements**: Relying services must perform full JWT validation (algorithm allow-list, signature verification, `exp`/`iat` checks, audience checks, and claim presence).
+    - **Stub allowance (non-production only)**: For development or test environments, a “JWT stub” may be used, defined as a structurally valid JWT that mimics the above claims but may use test keys. Production deployments **must not** use unsigned tokens or non-validated stubs.
   - Asynchronous ledger anchoring placeholder that records credential hash to DAG.
 - **Authority gate**:
   - Synchronous `check_agent_authority(ai_id, required_domain)` required before any domain API.
