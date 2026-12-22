@@ -42,7 +42,7 @@
 - **Explicit error handling**: every API path must return clear, deterministic errors (e.g., 403/423 for lockout).
 
 ### 2.2 Performance Constraints
-- **Latency budgets**: status retrieval and authority checks should be constant-time or indexed lookup patterns.
+- **Latency budgets**: status retrieval and authority checks should use O(1) indexed lookups (e.g., a single indexed query per check).
 - **Async ledger anchoring**: non-blocking anchoring with clear status tracking.
 
 ### 2.3 Energy/Carbon Constraints
