@@ -91,7 +91,7 @@
 - **AC-2**: `GET /api/cert/status/{ai_id}` returns training status, course, duration left, and credential history.
 - **AC-3**: Credential issuance returns a signed payload stub and triggers an async ledger anchor placeholder.
 - **AC-4**: `check_agent_authority` denies access without a matching credential.
-- **AC-5**: All models include `startTime` and `trainingEnds` for audit logging.
+- **AC-5**: The AI Agent model (training lifecycle) includes `startTime` and `trainingEnds` for audit logging.
 
 ---
 
